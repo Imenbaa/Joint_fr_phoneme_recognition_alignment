@@ -7,7 +7,7 @@ JointRecAlign listens to French recordings and writes, for each one, a **Praat T
 - for each phone, the **5 most likely phones** according to the model, with their probabilities.
 
 No transcript is needed. This guide needs no programming knowledge: you copy two commands
-once, then type one command per corpus (or use a button in Praat).
+once, then type one command per corpus.
 
 ## 1. Install (once, about 10 minutes)
 
@@ -222,20 +222,6 @@ phones in the `phones` tier.
   far below 1), the model did not hear it there: check that place first.
 - `--report` and `--reference` work as with `transcribe`; `--phones_tier` chooses the tier.
 
-### From Praat
-
-Install the Praat plugin once (in a Terminal / PowerShell window):
-
-```
-JointRecAlign install-praat-plugin
-```
-
-Restart Praat. Select one or more **Sound** objects in the Objects window, and click
-**JointRecAlign: transcribe...** in the buttons on the right. Praat waits while the model
-works (a few seconds per minute of audio on a recent computer); then a TextGrid with the same
-name appears next to each Sound. Select a Sound and its TextGrid and click **View & Edit**.
-This suits one recording at a time; for a whole corpus, use the command.
-
 `JointRecAlign --help` and `JointRecAlign transcribe --help` list all the options.
 
 ## 3. Read the results
@@ -260,13 +246,8 @@ For each recording `name.wav`, the results folder holds:
 The probabilities are the model's own: the first phone is usually given 0.99 or more, even when it
 is wrong, so do not read them as percentages. What is informative is the **order** of the
 candidates. Compared with reference phone transcriptions of 4 kinds of French speech the model
-never saw in training (about 10,000 wrong first phones in all), when the first phone is wrong:
-
-| the right phone is... | speech like the training data | spontaneous conversation | speech-assessment tasks | dysarthric speakers and controls |
-|---|---|---|---|---|
-| 2nd | 57 % | 49 % | 39 % | 29 % |
-| in the top 3 | 70 % | 60 % | 48 % | 42 % |
-| in the top 5 | 79 % | 70 % | 59 % | 53 % |
+never saw in training, when the first phone is wrong, the right phone is the 2nd candidate in 29
+to 57 % of the cases and in the top 5 in 53 to 79 %, depending on the kind of speech.
 
 So when you correct a phone, look at `top2` and `top3` first.
 
@@ -281,19 +262,6 @@ uv tool uninstall JointRecAlign        (remove the program)
 ```
 
 To remove the model too, delete its cache folder (see step 1).
-
-## If something goes wrong
-
-| message | what to do |
-|---|---|
-| `command not found: JointRecAlign` / `uv` | Close the Terminal / PowerShell window and open a new one. If it persists, run `uv tool update-shell`, then open a new window. |
-| `could not download the model` | Check the internet connection and run `JointRecAlign download` again. |
-| `not a supported audio file` | Convert the file to WAV (in Praat: Read from file, then Save as WAV file). |
-| `<name>: FAILED (...)` | That recording could not be read; the others are still transcribed. |
-| `<file>: FAILED (...)` or `ERROR ... cannot read the audio` | That recording could not be read; convert it to WAV (in Praat: Read from file, then Save as WAV file). The others are transcribed. |
-| The report shows no plots | Open it in a web browser (double-click `index.html`); viewers such as JupyterLab block the plots (in JupyterLab, "Trust HTML" shows them). |
-| The report plays no sound | The recording was moved or renamed after the report was made, or the results were copied elsewhere: run the command again with `--copy_audio`. |
-| In Praat, no **JointRecAlign** button | Restart Praat after `JointRecAlign install-praat-plugin`; the button appears when a Sound is selected. |
 
 ## Licence
 
