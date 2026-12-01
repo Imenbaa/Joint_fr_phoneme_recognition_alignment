@@ -18,11 +18,10 @@ transcribe a corpus with one command (with an optional HTML report of the plots)
 
 - [Installation](#installation)
 - [Transcribing recordings](#transcribing-recordings)
-- [Data](#data)
 
 ## Installation
 
-Python ≥ 3.10. A CUDA GPU for training; transcription also runs on CPU.
+Python ≥ 3.10. Runs on the CPU, or on an NVIDIA GPU when there is one.
 
 **To transcribe recordings only**, see the [step-by-step guide](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/blob/main/GUIDE.md) (no Python
 knowledge needed), or, in a Python environment, run the commands for your computer:
@@ -54,20 +53,6 @@ pip install JointRecAlign
 ```
 
 This installs the `JointRecAlign` command.
-
-**To train**, clone the repository:
-
-```bash
-git clone https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment.git
-cd Joint_fr_phoneme_recognition_alignment
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt     # versions used to train the models
-pip install -e .                    # the jointrecalign package
-```
-
-The scripts at the repository root (`train_ctc.py`, `train_aligner.py`,
-`transcribe.py`) also run from the repository root without `pip install -e .`.
-`pip install -e .` also installs the `JointRecAlign` command.
 
 ## Transcribing recordings
 
@@ -181,38 +166,6 @@ GUIDE.md, "How far to trust the candidates").
 
 The model cannot see the first and last ~10 ms of each piece, so a gap of 15 to 25 ms with no
 label is left at each cut (about every 10 s) and at the start and end of the recording.
-
-## Data
-
-### Training corpus
-
-The models were trained on French speech with phone transcriptions. Utterances containing an
-unknown word were removed. Any French (or other) corpus with phone-level transcriptions can be used
-in the same format.
-
-### Format
-
-The code reads a Hugging Face [`audiofolder`](https://huggingface.co/docs/datasets/audio_dataset#audiofolder):
-
-```
-DATA_DIR/
-  train/        metadata.csv + audio files
-  dev/          (or validation/)
-  test/
-```
-
-`metadata.csv` has one row per utterance:
-
-| column | required | content |
-|---|---|---|
-| `file_name` | yes | audio file, relative to the split folder |
-| `phonemes_single_v2` | yes | the phone sequence, one symbol per phone, separated by spaces: `p a t ʁ i s j a` |
-| `phonemes_single` | stage 3 | the same phones written as one string per word, words separated by spaces: `patʁisja maʁt1`. It places the SIL slots at word boundaries, so each phone symbol must be a single character, identical in both columns |
-| `phonemes` | no | if present, rows containing `\|ø\|n\|k\|` (unknown word) are dropped |
-
-Any other column (for example `transcription`) is ignored. Producing the phone transcriptions
-(lexicon / grapheme-to-phoneme conversion) is not part of this repository. The phone vocabulary
-is built from the data in stage 0.
 
 ## Generative AI Use Disclosure
 
