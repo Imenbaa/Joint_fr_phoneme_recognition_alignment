@@ -153,7 +153,6 @@ JointRecAlign transcribe recordings_folder/ [-o out/]     # check, then transcri
 JointRecAlign transcribe recordings_folder/ --report      # + one HTML page per recording, index.html
 JointRecAlign transcribe recordings_folder/ --reference textgrids/   # + comparison with reference TextGrids
 JointRecAlign align recordings_folder/ --phones phones_folder/        # forced alignment of your phones
-JointRecAlign install-praat-plugin                        # a "JointRecAlign: transcribe..." button for Sounds in Praat
 ```
 
 `transcribe` checks every file first (readable, at least 0.5 s, not silent; warnings for a
