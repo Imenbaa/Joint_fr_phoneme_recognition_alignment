@@ -190,6 +190,19 @@ def test_compare():
         assert cell("ɔ̃", "o") == 1 and cell("ɔ̃", "ɔ̃") == 1 and cell("ɔ̃", "deleted") == 1, rows
         assert cell("u", "l") == 1 and cell("u", "u") == 2 and cell("inserted", "l") == 1, rows
         assert cell("b", "b") == 3 and rows[-1][0] == "inserted" and rows[-1][-1] == "", rows
+    # --skip_labels: recognised phones and pauses inside a skipped interval are left out
+    sref = dict(ref, skipped=[(1.2, 1.6)])
+    c, m = RF.compare(sref, ph(("b", .3, .4), ("ɔ̃", .4, .55), ("ʒ", .9, 1.), ("u", 1., 1.2),
+                               ("a", 1.25, 1.35), ("l", 1.5, 1.6)), 2.0)
+    assert (c["S"], c["D"], c["I"], c["n_hyp"]) == (0, 0, 0, 4), c           # a and l ignored
+    assert m["hyp_status"] == ["ok"] * 4 + ["skip", "skip"] and m["pairs"][-1] == (3, 3), m
+    assert c["pause_hyp"] == 3 and c["pause_tp"] == 2, c                   # [1.35, 1.5] ignored, [1.6, 2] kept
+    assert sum(c["confusion"].values()) == 4, c["confusion"]
+    c, m = RF.compare(sref, ph(("b", .3, .4), ("ɔ̃", .4, .55), ("ʒ", .9, 1.), ("u", 1., 1.2),
+                               ("l", 1.2, 1.3)), 1.6)
+    assert c["I"] == 0 and c["pause_hyp"] == 2 and m["hyp_status"][-1] == "skip", (c, m)
+    c, m = RF.compare(sref, ph(("b", .3, .4), ("ɔ̃", .4, .55), ("ʒ", .9, 1.), ("u", 1., 1.3)), 1.6)
+    assert m["hyp_status"] == ["ok"] * 4, m                                 # u mostly outside: kept
     print("comparison ok")
 
 

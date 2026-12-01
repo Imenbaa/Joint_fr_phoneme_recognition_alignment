@@ -136,7 +136,8 @@ metrics:
 | pause P / R / F1 | reference pauses matched one-to-one by a recognised pause (time not covered by a phone) with intersection over union ≥ 0.5 |
 
 Empty intervals and `--pause_labels` (default `SIL sil sp spn _ # <p:>` ...) are reference pauses,
-`--skip_labels` (e.g. `noise,overlap`) are left out, and `--ref_map map.json` rewrites the other
+`--skip_labels` (e.g. `noise,overlap`) are left out, together with the recognised phones and pauses
+lying (at least half) inside these intervals, and `--ref_map map.json` rewrites the other
 labels into the model's phones (e.g. `{"ø": "ə"}` for a corpus that writes the schwa `ø`). The
 summary lists the reference labels that are not phones of the model; they count as errors. Results:
 `comparison.csv` (one row per recording and a `TOTAL` row; corpus figures pool the counts of all

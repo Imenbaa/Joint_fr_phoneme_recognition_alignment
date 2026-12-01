@@ -142,7 +142,7 @@ canvas { display: block; width: 100%; touch-action: none; }
     <div class="legend"><span>probability</span><span>≤ 0.0001<span class="scale ylgnbu"></span>1</span>
       <span class="reflegend"><i style="background:none;border:2px solid #1b7837"></i>reference = 1st candidate</span>
       <span class="reflegend"><i style="background:none;border:2px solid #d6604d"></i>reference among the other candidates</span>
-      <span class="reflegend">"ref x" below: the reference phone is not in the top 5; "ins.": inserted phone</span></div>
+      <span class="reflegend">"ref x" below: the reference phone is not in the top 5; "ins.": inserted phone; "skip.": inside a skipped reference interval, not scored</span></div>
     <div class="cv"><canvas id="top5"></canvas></div>
   </details>
 
@@ -426,7 +426,7 @@ function drawTop5() {
       if (w > 9) { x.font = font(w > 22 ? 12 : 10, r === 0); x.fillText(lab, (a + b) / 2, y + (w > 30 ? 13 : 19)); }
       if (w > 30) { x.font = font(9); x.fillText(fmtP(v), (a + b) / 2, y + 25); } });
     if (showRef() && w > 14) { x.font = font(9.5); const yn = REF + 5 * RH + 11;
-      if (p.st === "ins") { x.fillStyle = css("--muted"); x.fillText("ins.", (a + b) / 2, yn); }
+      if (p.st === "ins" || p.st === "skip") { x.fillStyle = css("--muted"); x.fillText(p.st + ".", (a + b) / 2, yn); }
       else if (refLab !== null && !p.c.some(([l]) => l === refLab)) { x.fillStyle = "#d6604d"; x.fillText("ref " + refLab, (a + b) / 2, yn); } } }
   x.restore(); x.textAlign = "left";
   x.fillStyle = css("--ink2"); x.font = font(11);

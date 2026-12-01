@@ -199,7 +199,8 @@ for its count and percentage).
   it with `--ref_tier my_tier`.
 - Empty intervals and labels such as `SIL`, `sil`, `sp`, `_`, `#` are pauses.
 - If your symbols differ from the model's, add a map file (see "The model's phones" below).
-  Labels that are not phones (noise, laughter...) can be left out with `--skip_labels noise,laugh`.
+  Labels that are not phones (noise, laughter...) can be left out with `--skip_labels noise,laugh`;
+  the phones and pauses the model finds inside those intervals are then left out of the scores too.
 - Your TextGrids are never modified.
 
 #### The model's phones

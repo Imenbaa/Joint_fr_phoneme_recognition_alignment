@@ -6,7 +6,8 @@ For <name>.wav the reference is <reference folder>/<name>.TextGrid. Its tier
 (--ref_tier, or the first tier named phones / phone / phonemes / phonèmes /
 phonemes, or else the first interval tier) is read as:
   pause labels (--pause_labels: "", SIL, sil, sp, spn, _, #, <p:>, ...)  -> reference pauses
-  skip labels (--skip_labels, none by default: e.g. noise, overlap)      -> left out
+  skip labels (--skip_labels, none by default: e.g. noise, overlap)      -> left out, with the
+               recognised phones and pauses lying (at least half) inside these intervals
   every other label, rewritten by --ref_map                              -> reference phones
 and compared with the transcription with the metrics of jointrecalign/evaluation/metrics.py:
   PER          substitutions + deletions + insertions over the reference phones
@@ -160,12 +161,26 @@ DEL, INS = "deleted", "inserted"
 PHONE_ORDER = "i e ɛ a ɔ o u y ø œ ə ɑ̃ ɛ̃ ɔ̃ j w p b t d k ɡ f v s z ʃ ʒ m n ɲ ŋ l ʁ".split()
 
 
+def _in_skipped(s, e, skipped):
+    """True when at least half of [s, e] lies inside the skipped reference intervals."""
+    if not skipped:
+        return False
+    ov = sum(max(0.0, min(e, b) - max(s, a)) for a, b in skipped)
+    return ov >= 0.5 * (e - s) if e > s else any(a <= s <= b for a, b in skipped)
+
+
 def compare(ref, phones, dur):
     """Counts of one recording (pooled later by totals) and the per-phone match status
-    for the plots: ref_status / hyp_status in {"ok", "sub", "del", "ins"}, pairs [(ref i, hyp j)]."""
+    for the plots: ref_status / hyp_status in {"ok", "sub", "del", "ins", "skip"}, pairs [(ref i, hyp j)].
+    Recognised phones and pauses lying at least half inside a skipped reference interval
+    (--skip_labels) are left out of every count (hyp_status "skip")."""
     from jiwer import process_words
     from .evaluation import metrics as M
     from .evaluation import sil_eval
+    skipped = ref.get("skipped", ())
+    all_phones = phones
+    kept = [j for j, p in enumerate(all_phones) if not _in_skipped(p["start"], p["end"], skipped)]
+    phones = [all_phones[j] for j in kept]
     rseq, hseq = [p["phone"] for p in ref["phones"]], [p["phone"] for p in phones]
     c = {"n_ref": len(rseq), "n_hyp": len(hseq)}
     conf = {}                                   # (reference phone or INS, recognised phone or DEL) -> n
@@ -199,16 +214,18 @@ def compare(ref, phones, dur):
         c.update({f"tp{t}": tp, f"fp{t}": fp, f"fn{t}": fn})
     errs = M.per_phoneme_errors(ref["phones"], phones, rseq, hseq)
     c["errors_ms"] = [r["start_err"] for r in errs] + [r["end_err"] for r in errs]
-    hyp_pauses = sil_eval._sil_timeline(phones, dur)
+    hyp_pauses = [q for q in sil_eval._sil_timeline(all_phones, dur) if not _in_skipped(q[0], q[1], skipped)]
     c["pause_ref"], c["pause_hyp"] = len(ref["pauses"]), len(hyp_pauses)
     c["pause_tp"] = sil_eval._pause_matches(ref["pauses"], hyp_pauses, 0.5)
 
-    ref_status, hyp_status, pairs = ["del"] * len(rseq), ["ins"] * len(hseq), []
+    ref_status, hyp_status, pairs = ["del"] * len(rseq), ["skip"] * len(all_phones), []
+    for j in kept:
+        hyp_status[j] = "ins"
     for i, j in M.align_sequences(rseq, hseq):
         if i is not None and j is not None:
             st = "ok" if rseq[i] == hseq[j] else "sub"
-            ref_status[i] = hyp_status[j] = st
-            pairs.append((i, j))
+            ref_status[i] = hyp_status[kept[j]] = st
+            pairs.append((i, kept[j]))
     return c, {"ref_status": ref_status, "hyp_status": hyp_status, "pairs": pairs}
 
 
