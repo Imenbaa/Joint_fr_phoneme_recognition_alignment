@@ -392,7 +392,6 @@ jointrecalign/
   report.py, report_assets/  the HTML report
   reference.py            comparison with reference TextGrids
   download.py             download of the released model into a cache folder
-  praat.py, praat_plugin/ the Praat plugin
   modules.py              ForwardSum loss, ConvBank, cross-attention, prior helpers
   pool_alignment.py       CTC + aligner with pooled phone keys, latent SIL, gradient routing
   model.py                + masked reconstruction (L_m), EMA quantizer, L_energy
