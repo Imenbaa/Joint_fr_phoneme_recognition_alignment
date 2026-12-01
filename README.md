@@ -14,6 +14,12 @@ with no transcript needed.
 **Phoneticians: start with the [step-by-step guide](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/blob/main/GUIDE.md)**: install with two commands, then
 transcribe a corpus with one command (with an optional HTML report of the plots).
 
+![The HTML report of one recording: waveform and spectrogram with the recognised phones and pauses, the aligner's attention with the alignment path, the phone posteriors, and the five best candidates of each phone](https://raw.githubusercontent.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/main/docs/report_example.png)
+
+*The HTML report (`--report`) of a 6-second French sentence (synthetic speech): recognised phones,
+boundaries and pauses on the waveform and spectrogram, the aligner's attention with the alignment
+path, the phone posteriors, and the five best candidates of each phone.*
+
 ## Contents
 
 - [Installation](#installation)
