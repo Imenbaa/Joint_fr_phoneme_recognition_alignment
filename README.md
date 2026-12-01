@@ -12,7 +12,7 @@ Praat TextGrids (phones, boundaries, pauses and the model's top-5 candidates for
 with no transcript needed.
 
 **Phoneticians: start with the [step-by-step guide](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/blob/main/GUIDE.md)**: install with two commands, then
-transcribe a corpus with one command (with an optional HTML report of the plots), or from Praat.
+transcribe a corpus with one command (with an optional HTML report of the plots).
 
 ## Contents
 
