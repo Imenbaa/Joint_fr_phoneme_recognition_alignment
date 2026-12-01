@@ -76,13 +76,6 @@ a recording was not transcribed.
 Recordings of any length are accepted: from about 0.1 s the model finds phones (below, there is
 too little sound for one); `align` refuses audio under 25 ms, where the model has no frame.
 
-**The model** ([`aligner_10ms_sil_alpha0.1.zip`](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/releases/download/v0.1.0/aligner_10ms_sil_alpha0.1.zip),
-1.2 GB, [release v0.1.0](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/releases/tag/v0.1.0),
-licence CC BY-NC 4.0) is downloaded and checked the first time (or with `JointRecAlign download`)
-into a cache folder: `~/.cache/JointRecAlign` (Linux), `~/Library/Caches/JointRecAlign` (macOS),
-`%LOCALAPPDATA%\JointRecAlign` (Windows); `JOINTRECALIGN_HOME` changes it. Another checkpoint works with
-`--model`, e.g. `--model path/to/checkpoint-43000`.
-
 Audio: WAV, FLAC, MP3, OGG or AIFF, any sampling rate, mono or stereo (resampled to 16 kHz and
 downmixed). A folder means every audio file in it. A recording that cannot be read is reported
 and the others are still transcribed.
