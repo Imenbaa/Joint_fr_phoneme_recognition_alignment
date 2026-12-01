@@ -331,6 +331,9 @@ def transcribe(path, model, fe, tok, device, max_chunk=10.0, symbol_map=None, tr
     if target is not None:
         if not target:
             raise ValueError("no phone to align")
+        if not chunks:
+            raise ValueError(f"{len(target)} phones to align in {dur:.3f} s of audio: "
+                             "too short for the model (under 25 ms)")
         parts = split_target(target, [decode_chunk(model, fe, wav[int(c0 * E.SR):int(c1 * E.SR)], device)
                                       for c0, c1 in chunks] if len(chunks) > 1 else [[]])
     for k, (c0, c1) in enumerate(chunks):

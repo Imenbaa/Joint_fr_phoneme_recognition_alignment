@@ -87,8 +87,6 @@ def check_file(path):
     except Exception as e:
         return [("error", f"cannot read the audio ({str(e).splitlines()[0] if str(e) else type(e).__name__})")]
     out, dur = [], len(a) / sr
-    if dur < 0.5:
-        return [("error", f"too short ({dur:.2f} s)")]
     if float(np.abs(a).max()) < 1e-4:
         return [("error", "silent")]
     if sr < 16000:

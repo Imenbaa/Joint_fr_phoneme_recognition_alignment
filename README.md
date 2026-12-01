@@ -155,7 +155,7 @@ JointRecAlign transcribe recordings_folder/ --reference textgrids/   # + compari
 JointRecAlign align recordings_folder/ --phones phones_folder/        # forced alignment of your phones
 ```
 
-`transcribe` checks every file first (readable, at least 0.5 s, not silent; warnings for a
+`transcribe` checks every file first (readable, not silent; warnings for a
 sampling rate under 16 kHz, several channels, clipping, very low level, two recordings that
 would write the same result files), skips the files that cannot be transcribed, goes on when
 one fails, and ends with a summary, also written to `JointRecAlign.log`. The exit code is 1 when
