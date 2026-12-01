@@ -19,9 +19,6 @@ transcribe a corpus with one command (with an optional HTML report of the plots)
 - [Installation](#installation)
 - [Transcribing recordings](#transcribing-recordings)
 - [Data](#data)
-- [Training](#training)
-- [Tests](#tests)
-- [Repository layout](#repository-layout)
 
 ## Installation
 
@@ -98,9 +95,8 @@ too little sound for one); `align` refuses audio under 25 ms, where the model ha
 1.2 GB, [release v0.1.0](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/releases/tag/v0.1.0),
 licence CC BY-NC 4.0) is downloaded and checked the first time (or with `JointRecAlign download`)
 into a cache folder: `~/.cache/JointRecAlign` (Linux), `~/Library/Caches/JointRecAlign` (macOS),
-`%LOCALAPPDATA%\JointRecAlign` (Windows); `JOINTRECALIGN_HOME` changes it. Any stage-3 checkpoint
-you train yourself (joint aligner with latent silence, see [Training](#training)) works with
-`--model`, e.g. `--model $WORK_DIR/aligner_10ms_sil_alpha0.1/checkpoint-43000`.
+`%LOCALAPPDATA%\JointRecAlign` (Windows); `JOINTRECALIGN_HOME` changes it. Another checkpoint works with
+`--model`, e.g. `--model path/to/checkpoint-43000`.
 
 Audio: WAV, FLAC, MP3, OGG or AIFF, any sampling rate, mono or stereo (resampled to 16 kHz and
 downmixed). A folder means every audio file in it. A recording that cannot be read is reported
@@ -217,124 +213,6 @@ DATA_DIR/
 Any other column (for example `transcription`) is ignored. Producing the phone transcriptions
 (lexicon / grapheme-to-phoneme conversion) is not part of this repository. The phone vocabulary
 is built from the data in stage 0.
-
-## Training
-
-Every recipe reads two environment variables. Settings can be overridden with extra flags,
-which are passed through to the Python script.
-
-- `WORK_DIR`: receives the preprocessed data and all models.
-- `DATA_DIR`: the audiofolder above.
-
-```bash
-export DATA_DIR=/path/to/audiofolder WORK_DIR=/path/to/work
-
-bash recipes/0_prepare_data.sh            # -> $WORK_DIR/data/{preprocessed_16k, vocab.json}
-NGPU=2 bash recipes/1_ctc_20ms.sh         # -> $WORK_DIR/ctc_20ms
-bash recipes/2_ctc_10ms.sh                # -> $WORK_DIR/ctc_10ms
-bash recipes/3_aligner_10ms_sil.sh        # -> $WORK_DIR/aligner_10ms_sil_alpha0.1
-ALPHA=1.0 bash recipes/3_aligner_10ms_sil.sh   # -> $WORK_DIR/aligner_10ms_sil_alpha1.0
-```
-
-Choose the GPU with `CUDA_VISIBLE_DEVICES`. Stage 1 uses `torchrun` with `NGPU` processes. The
-gradient accumulation adapts so that the effective batch stays 128. TensorBoard logs go to
-`<output>/runs`.
-
-### Stage 0: data preparation (`train_ctc.py --preprocess_only`)
-
-The audio is resampled to 16 kHz and normalised, and the phone strings are converted to ids.
-The result is an Arrow dataset, plus a vocabulary file `vocab.json` (`[PAD]` = CTC blank,
-`[UNK]`, then the phones). All later stages read this dataset.
-
-### Stages 1–2: CTC (`train_ctc.py`)
-
-| | stage 1 | stage 2 |
-|---|---|---|
-| `--init_model` | `LeBenchmark/wav2vec2-FR-7K-large` | `$WORK_DIR/ctc_20ms` |
-| `--last_conv_stride` | 2 (20 ms) | 1 (10 ms) |
-| `--epochs` | 30 | 10 |
-| `--lr` | 3e-5 (linear decay, 500 warm-up steps) | 3e-5 |
-| batch | 32 × 2 GPUs × grad_acc 2 = 128 | 16 × grad_acc 4 = 64 |
-| precision | bf16 on Ampere GPUs, else fp16 | same |
-
-Other settings, the same for both stages:
-- frozen conv front-end (`--train_cnn` unfreezes it);
-- weight decay 0.005, gradient clipping 2.0;
-- gradient checkpointing;
-- the epoch with the best validation PER is kept.
-
-Run `python train_ctc.py --help` for every option.
-
-### Stage 3: joint aligner (`train_aligner.py`)
-
-Main settings of `recipes/3_aligner_10ms_sil.sh`:
-
-| group | flags |
-|---|---|
-| length, batch | `--max_steps 43750`, batch 4 × grad_acc 8 = 32, `--fp16`, `--seed 42` |
-| learning rates | encoder + CTC head `--backbone_lr 1e-5`, aligner `--alignment_lr 1e-4`, weight decay 1e-4, no warm-up, clipping 1.0 |
-| losses | `--ctc_weight 1 --align_weight 1 --contrastive_weight 1`; L_FS ramps in over `--align_warmup_steps 1000` |
-| aligner | `--pool_mode window --window_sigma_frames 10 --convbank_kernels 1,5,9`; attention dimension = encoder size / 2 |
-| prior | `--prior_type beta_binomial --prior_scaling_factor 0.5 --prior_schedule anneal` from 0.15 to 0.5 of training |
-| L_m | `--quantizer_assign nearest --lm_mask_same_code --no_position_features`, 50 negatives, temperature 0.1 |
-| L_energy | `--lm_energy_weight 1.0` |
-| routing | `--encoder_alpha ALPHA --lm_encoder_alpha ALPHA --encoder_top_layers 2`, ramp `--encoder_alpha_start_steps 2000 --encoder_alpha_ramp_steps 3000` |
-| silence | `--sil --sil_positions word --sil_logp -2.0 --sil_min_frames 4 --sil_init lowenergy --sil_start_steps 2000 --lm_att_source fs_posterior` |
-| bookkeeping | checkpoint every 1000 steps (`--optimizer_last_only` keeps `optimizer.pt` in the newest one only); validation PER every 1000 steps |
-
-Run `python train_aligner.py --help` for every option and its meaning.
-
-Notes:
-- **Held-out alignment metrics.** `EVAL_MANIFEST=/path/to/manifest.json` (format:
-  `jointrecalign/evaluation/attention_eval.py`) also scores each checkpoint as an aligner on a
-  held-out manifest.
-  The scores are logged to TensorBoard under `heldout/` and saved in `<output>/heldout/`. They
-  are not used to select checkpoints.
-- **Resuming.** Training resumes from the newest checkpoint in the output folder, so a run that
-  is stopped can be restarted with the same command.
-- **Expected warning.** The trainer warns that 7 trainable tensors are in no optimizer group.
-  These are the wav2vec2 pretraining heads (`quantizer`, `project_hid`, `project_q`), which this
-  model does not use.
-
-## Tests
-
-CPU only. They need no data or pretrained weights:
-
-```bash
-python tests/test_sil_fs.py   # latent-SIL DP vs brute force, gradients, batching, == ForwardSumLoss without SIL
-python tests/test_model.py    # full model on a tiny random wav2vec2: losses, gradient routing, SIL, L_energy, decoders
-python tests/test_transcribe.py   # chunking, pause joining, candidates, TextGrid/CSV, end to end on a tiny model
-python tests/test_reference.py    # TextGrid reading, reference labels, comparison scores
-```
-
-The end-to-end part of `test_transcribe.py` needs `silero-vad` (in `requirements.txt`) and is
-skipped without it.
-
-## Repository layout
-
-```
-train_ctc.py              stages 0-2: data preparation, CTC fine-tuning (20 or 10 ms)
-train_aligner.py          stage 3: joint recognition + alignment model
-transcribe.py             recordings -> TextGrids (= JointRecAlign)
-GUIDE.md                  step-by-step guide for phoneticians
-recipes/                  one script per stage, with the settings of the trained models
-jointrecalign/
-  transcribe.py           Silero chunking, decoding, top-5 candidates, TextGrid / CSV writers
-  transcribe_cli.py       the JointRecAlign command
-  report.py, report_assets/  the HTML report
-  reference.py            comparison with reference TextGrids
-  download.py             download of the released model into a cache folder
-  modules.py              ForwardSum loss, ConvBank, cross-attention, prior helpers
-  pool_alignment.py       CTC + aligner with pooled phone keys, latent SIL, gradient routing
-  model.py                + masked reconstruction (L_m), EMA quantizer, L_energy
-  sil_fs.py               latent optional SIL: topology, forward-backward, Viterbi
-  evaluation/
-    attention_eval.py     manifest loop, DTW decode, frame timing
-    sil_eval.py           SIL Viterbi decode and silence scores
-    ctcfa_eval.py         CTC forced-alignment baseline
-    metrics.py            boundary F1, errors, PER
-tests/
-```
 
 ## Generative AI Use Disclosure
 
