@@ -188,6 +188,10 @@ The summary then gives, for the corpus, the phone error rate (PER), how many bou
 20 ms and 50 ms of yours, the median boundary error and how well the pauses match; the same figures
 per recording are in `comparison.csv` and in the report, where your phones appear under the
 model's (amber: different phone; red: phone only one of you has) and in red on the plots.
+`confusion.csv` shows which phone the model wrote for each of your phones, for the whole corpus:
+one row per phone of yours, one column per phone of the model, and how often each pair occurs
+(the `deleted` column: your phone has no phone of the model; the `inserted` row: a phone of the
+model has none of yours). It opens in Excel, LibreOffice or R.
 
 - The tier used is the one named `phones` (or `phonemes`, `phonèmes`...), else the first one; choose
   it with `--ref_tier my_tier`.

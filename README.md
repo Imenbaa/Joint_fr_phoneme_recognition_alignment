@@ -134,7 +134,9 @@ Empty intervals and `--pause_labels` (default `SIL sil sp spn _ # <p:>` ...) are
 labels into the model's phones (e.g. `{"ø": "ə"}` for a corpus that writes the schwa `ø`). The
 summary lists the reference labels that are not phones of the model; they count as errors. Results:
 `comparison.csv` (one row per recording and a `TOTAL` row; corpus figures pool the counts of all
-recordings), the scores in the summary and, with `--report`, in the pages: reference lane under the
+recordings), `confusion.csv` (the phone confusion matrix of the corpus: one row per reference
+phone and one column per recognised phone, plus a `deleted` column and an `inserted` row, from
+the same alignment as the substitution / deletion / insertion counts), the scores in the summary and, with `--report`, in the pages: reference lane under the
 recognised phones (amber: substituted, red: inserted / deleted), reference boundaries and pauses
 in red on the attention, reference phones as red boxes on the posteriors, on the top 5 a reference
 strip with each recognised phone's candidates outlined in green (reference = 1st) or red

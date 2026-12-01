@@ -170,6 +170,26 @@ def test_compare():
         RF.write_csv(f"{d}/c.csv", [("a", s), ("TOTAL", tot)])
         lines = open(f"{d}/c.csv", encoding="utf-8").read().splitlines()
         assert lines[0].startswith("recording,n_ref") and lines[2].startswith("TOTAL,8"), lines
+    # confusion matrix: same alignment as S / D / I, pooled over recordings
+    c1, _ = RF.compare(ref, hyp, 1.2)                                       # ɔ̃->o, u->l
+    c2, _ = RF.compare(ref, ph(("b", .3, .4), ("ʒ", .9, 1.), ("u", 1., 1.2)), 1.2)   # ɔ̃ deleted
+    c3, _ = RF.compare(ref, ph(("b", .3, .4), ("ɔ̃", .4, .55), ("ʒ", .9, 1.), ("u", 1., 1.1), ("l", 1.1, 1.2)), 1.2)
+    for x in (c1, c2, c3):
+        off = sum(n for (r, h), n in x["confusion"].items() if r != h)
+        assert off == x["S"] + x["D"] + x["I"], x
+    assert c1["confusion"] == {("b", "b"): 1, ("ɔ̃", "o"): 1, ("ʒ", "ʒ"): 1, ("u", "l"): 1}, c1["confusion"]
+    assert c2["confusion"][("ɔ̃", RF.DEL)] == 1 and c3["confusion"][(RF.INS, "l")] == 1
+    c4, _ = RF.compare(ref, [], 1.2)                                       # nothing recognised
+    assert (c4["S"], c4["D"], c4["I"]) == (0, 4, 0) and c4["confusion"][("u", RF.DEL)] == 1, c4
+    with tempfile.TemporaryDirectory() as d:
+        RF.write_confusion(f"{d}/m.csv", [c1, c2, c3])
+        rows = [l.split(",") for l in open(f"{d}/m.csv", encoding="utf-8").read().splitlines()]
+        head = rows[0]
+        assert head[1:] == ["o", "u", "ɔ̃", "b", "ʒ", "l", "deleted"], head   # model order: vowels, nasals, consonants
+        cell = lambda r, h: int(rows[[x[0] for x in rows].index(r)][head.index(h)] or 0)
+        assert cell("ɔ̃", "o") == 1 and cell("ɔ̃", "ɔ̃") == 1 and cell("ɔ̃", "deleted") == 1, rows
+        assert cell("u", "l") == 1 and cell("u", "u") == 2 and cell("inserted", "l") == 1, rows
+        assert cell("b", "b") == 3 and rows[-1][0] == "inserted" and rows[-1][-1] == "", rows
     print("comparison ok")
 
 

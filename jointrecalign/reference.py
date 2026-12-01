@@ -15,7 +15,9 @@ and compared with the transcription with the metrics of jointrecalign/evaluation
   MedianBE     median |error| of the starts and ends of the phones matched with the same label
   pause P/R/F1 reference pauses matched one-to-one by a hypothesis pause (the time not
                covered by a recognised phone) with intersection over union >= 0.5
-Corpus figures pool the counts of all recordings.
+Corpus figures pool the counts of all recordings. confusion.csv: how often each reference
+phone was recognised as each phone (rows: reference, columns: recognised; a "deleted"
+column and an "inserted" row), from the same alignment as the S / D / I counts.
 """
 import json
 import os
@@ -153,6 +155,9 @@ def load_map(path):
 # Comparison
 # ---------------------------------------------------------------------------
 TOLS = (0.02, 0.05)
+DEL, INS = "deleted", "inserted"
+# row / column order of confusion.csv: the model's phones as in GUIDE.md, then any other label
+PHONE_ORDER = "i e ɛ a ɔ o u y ø œ ə ɑ̃ ɛ̃ ɔ̃ j w p b t d k ɡ f v s z ʃ ʒ m n ɲ ŋ l ʁ".split()
 
 
 def compare(ref, phones, dur):
@@ -163,11 +168,29 @@ def compare(ref, phones, dur):
     from .evaluation import sil_eval
     rseq, hseq = [p["phone"] for p in ref["phones"]], [p["phone"] for p in phones]
     c = {"n_ref": len(rseq), "n_hyp": len(hseq)}
-    if rseq or hseq:
-        o = process_words(" ".join(rseq) or "∅", " ".join(hseq) or "∅")
+    conf = {}                                   # (reference phone or INS, recognised phone or DEL) -> n
+    add = lambda r, h: conf.__setitem__((r, h), conf.get((r, h), 0) + 1)
+    if rseq and hseq:
+        o = process_words(" ".join(rseq), " ".join(hseq))
         c.update(S=o.substitutions, D=o.deletions, I=o.insertions)
-    else:
-        c.update(S=0, D=0, I=0)
+        for ch in o.alignments[0]:
+            rs, hs = rseq[ch.ref_start_idx:ch.ref_end_idx], hseq[ch.hyp_start_idx:ch.hyp_end_idx]
+            if ch.type in ("equal", "substitute"):
+                for r, h in zip(rs, hs):
+                    add(r, h)
+            elif ch.type == "delete":
+                for r in rs:
+                    add(r, DEL)
+            else:
+                for h in hs:
+                    add(INS, h)
+    else:                                       # one side empty: everything deleted / inserted
+        c.update(S=0, D=len(rseq), I=len(hseq))
+        for r in rseq:
+            add(r, DEL)
+        for h in hseq:
+            add(INS, h)
+    c["confusion"] = conf
     rb, hb = M.boundary_times(ref["phones"]), M.boundary_times(phones)
     c.update(b_ref=len(rb), b_hyp=len(hb))
     for tol in TOLS:
@@ -225,3 +248,21 @@ def write_csv(path, rows):
         for name, s in rows:
             w.writerow([name] + ["" if s.get(k) is None else (round(s[k], 2) if isinstance(s[k], float) else s[k])
                                  for k in CSV_COLUMNS[1:]])
+
+
+def write_confusion(path, counts):
+    """Pooled confusion matrix of the counts (a list of compare() counts) as CSV: one row per
+    reference phone (+ "inserted"), one column per recognised phone (+ "deleted")."""
+    import csv
+    conf = {}
+    for c in counts:
+        for k, n in c["confusion"].items():
+            conf[k] = conf.get(k, 0) + n
+    labels = {r for r, _ in conf if r != INS} | {h for _, h in conf if h != DEL}
+    known = [p for p in PHONE_ORDER if p in labels]
+    order = known + sorted(labels - set(known))
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["reference \\ recognised"] + order + [DEL])
+        for r in order + [INS]:
+            w.writerow([r] + [conf.get((r, h), 0) for h in order] + ["" if r == INS else conf.get((r, DEL), 0)])

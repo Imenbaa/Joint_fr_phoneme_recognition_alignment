@@ -20,8 +20,8 @@ another folder. For each recording:
     <name>.csv        one row per phone: start, end, phone, top1..top5 and their probabilities
     <name>.html       with --report: waveform, spectrogram, phones, attention, posteriors, top 5 (index.html lists them)
 and JointRecAlign.log, the summary of the run; with --reference, comparison.csv
-(PER, boundary F1, boundary errors, pause scores per recording and for the corpus;
-see jointrecalign/reference.py). The exit code is 1 when a recording could not be
+(PER, boundary F1, boundary errors, pause scores per recording and for the corpus)
+and confusion.csv (which phone was recognised for which; see jointrecalign/reference.py). The exit code is 1 when a recording could not be
 transcribed.
 
 Audio: WAV, FLAC, MP3, OGG or AIFF, any sampling rate, mono or stereo.
@@ -297,6 +297,7 @@ def run(files, out_dir=None, model=None, symbols="ipa", phone_map=None, max_chun
             mine = [(p, c) for p, c in compared if out_dir_for(p, out_dir) == d]
             rows = [(os.path.splitext(os.path.basename(p))[0], RF.scores(c)) for p, c in mine]
             RF.write_csv(os.path.join(d, "comparison.csv"), rows + [("TOTAL", RF.scores([c for _, c in mine]))])
+            RF.write_confusion(os.path.join(d, "confusion.csv"), [c for _, c in mine])
     return done, failed, compared, unknown
 
 
@@ -355,7 +356,7 @@ def transcribe_command(a, log):
     made = [d for d in sorted({out_dir_for(p, a.out_dir) for p in files}) if os.path.isdir(d) and writable(d)]
     for d in made:
         log(f"  results: {d}" + (f"  (report: {os.path.join(d, 'index.html')})" if a.report else "")
-            + ("  (comparison.csv)" if os.path.exists(os.path.join(d, "comparison.csv")) and compared else ""))
+            + ("  (comparison.csv, confusion.csv)" if os.path.exists(os.path.join(d, "comparison.csv")) and compared else ""))
     for d in made:
         with open(os.path.join(d, "JointRecAlign.log"), "w", encoding="utf-8") as f:
             f.write("\n".join(log.lines) + "\n")
