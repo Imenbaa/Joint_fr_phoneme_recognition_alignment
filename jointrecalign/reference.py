@@ -250,17 +250,23 @@ def write_csv(path, rows):
                                  for k in CSV_COLUMNS[1:]])
 
 
-def write_confusion(path, counts):
-    """Pooled confusion matrix of the counts (a list of compare() counts) as CSV: one row per
-    reference phone (+ "inserted"), one column per recognised phone (+ "deleted")."""
-    import csv
+def confusion_table(counts):
+    """Pooled confusion of compare() counts -> (labels in PHONE_ORDER then the others,
+    {(reference or INS, recognised or DEL): n})."""
     conf = {}
     for c in counts:
         for k, n in c["confusion"].items():
             conf[k] = conf.get(k, 0) + n
     labels = {r for r, _ in conf if r != INS} | {h for _, h in conf if h != DEL}
     known = [p for p in PHONE_ORDER if p in labels]
-    order = known + sorted(labels - set(known))
+    return known + sorted(labels - set(known)), conf
+
+
+def write_confusion(path, counts):
+    """Pooled confusion matrix of the counts (a list of compare() counts) as CSV: one row per
+    reference phone (+ "inserted"), one column per recognised phone (+ "deleted")."""
+    import csv
+    order, conf = confusion_table(counts)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["reference \\ recognised"] + order + [DEL])

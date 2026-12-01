@@ -140,7 +140,8 @@ the same alignment as the substitution / deletion / insertion counts), the score
 recognised phones (amber: substituted, red: inserted / deleted), reference boundaries and pauses
 in red on the attention, reference phones as red boxes on the posteriors, on the top 5 a reference
 strip with each recognised phone's candidates outlined in green (reference = 1st) or red
-(reference among the others), and a "show reference" switch. A reference TextGrid is never overwritten (`-o` into the reference folder
+(reference among the others), and a "show reference" switch; `index.html` also draws the
+confusion matrix as a heatmap (errors coloured by their share of the reference phone). A reference TextGrid is never overwritten (`-o` into the reference folder
 is refused when the names collide).
 
 **The model's phones.** The model writes 34 French phones (IPA, the default `--symbols ipa`):

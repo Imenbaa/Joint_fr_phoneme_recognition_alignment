@@ -40,6 +40,25 @@ td.cmp { border-left: 1px solid var(--line); }
   border-radius: 8px; padding: 10px 14px; }
 .failed h2 { font-size: 14px; margin: 0 0 6px; } .failed li { color: var(--ink2); }
 .note { color: var(--muted); font-size: 12px; margin-top: 14px; }
+.conf { margin-top: 22px; }
+.conf h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+.conf .sub { margin-bottom: 8px; }
+.conf label { color: var(--ink2); font-size: 13px; cursor: pointer; }
+.conf label input { width: auto; margin: 0 6px 10px 0; vertical-align: -1px; }
+table.cm { width: auto; border-collapse: separate; border-spacing: 2px; }
+table.cm th, table.cm td { padding: 0; border: 0; text-align: center; white-space: nowrap; cursor: default; }
+table.cm td.c { width: 30px; height: 26px; border-radius: 3px; font-size: 11px; color: var(--ink2); }
+table.cm td.c.strong { color: var(--panel); font-weight: 600; }
+table.cm td.c.zero { color: transparent; }
+table.cm td.c.diag { outline: 1px solid var(--line); outline-offset: -1px; }
+table.cm th { font-size: 12.5px; color: var(--ink); font-weight: 600; padding: 0 2px; }
+table.cm th.r { text-align: right; padding-right: 6px; }
+table.cm th small, table.cm td.n { color: var(--muted); font-weight: 400; font-size: 11px; }
+table.cm td.n { padding-left: 6px; text-align: left; }
+table.cm .axis { color: var(--muted); font-weight: 400; font-size: 12px; }
+table.cm td.c:hover { outline: 2px solid var(--ink); outline-offset: -2px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--panel); font-size: 12px;
+  padding: 5px 8px; border-radius: 6px; display: none; z-index: 10; max-width: 260px; }
 </style>
 </head>
 <body>
@@ -59,6 +78,15 @@ td.cmp { border-left: 1px solid var(--line); }
       <th class="cmp" data-k="pause_F1" title="pause F1 (intersection over union at least 0.5)">pause F1</th>
     </tr></thead><tbody id="rows"></tbody></table></div>
   <div id="failed"></div>
+  <section class="conf" id="conf" hidden>
+    <h2>Phone confusions</h2>
+    <div class="sub">Rows: your reference phones; columns: the phone the model wrote. Each cell gives how often,
+      coloured by its share of the row (darker = more often). Hover a cell for the details; the same counts are in
+      <code>confusion.csv</code>.</div>
+    <label><input type="checkbox" id="errs" checked>Colour the errors only (the diagonal of correct phones in grey)</label>
+    <div class="wrap"><table class="cm" id="cm"></table></div>
+  </section>
+  <div id="tip" role="tooltip"></div>
   <p class="note">The probabilities are the model's own and are not calibrated; "phones under 0.5" points to the
     places where the model hesitates most.</p>
 </main>
@@ -97,6 +125,55 @@ document.getElementById("filter").oninput = render;
 if (D.failed.length) document.getElementById("failed").innerHTML = `<div class="failed"><h2>Not transcribed</h2><ul>` +
   D.failed.map(([f, w]) => `<li><b>${esc(f)}</b>: ${esc(w)}</li>`).join("") + `</ul></div>`;
 render();
+const C = D.confusion;
+if (C && C.labels.length) {
+  document.getElementById("conf").hidden = false;
+  const L = C.labels, n = L.length;
+  const rowN = L.map((_, i) => C.m[i].reduce((a, b) => a + b, 0) + C.del[i]);
+  const insN = C.ins.reduce((a, b) => a + b, 0);
+  const share = (i, j) => rowN[i] ? (j < n ? C.m[i][j] : C.del[i]) / rowN[i] : 0;
+  function drawCM() {
+    const errs = document.getElementById("errs").checked;
+    let top = 0;                                 // the darkest colour goes to the largest share shown
+    for (let i = 0; i < n; i++) for (let j = 0; j <= n; j++) if (!(errs && j === i)) top = Math.max(top, share(i, j));
+    const insTop = Math.max(...C.ins, 1);
+    const cell = (v, f, diag, attrs) => {
+      const grey = diag && errs, k = grey || !v ? 0 : Math.max(0.12, f / (top || 1));
+      const bg = grey ? (v ? "var(--barbg)" : "transparent") : (v ? `color-mix(in oklab, var(--accent) ${Math.round(100 * k)}%, var(--panel))` : "transparent");
+      return `<td class="c${v ? "" : " zero"}${k > 0.55 ? " strong" : ""}${diag ? " diag" : ""}" style="background:${bg}" ${attrs}>${v}</td>`;
+    };
+    let h = `<tr><th class="axis r" rowspan="1">reference ↓ · model →</th>` + L.map(l => `<th>${esc(l)}</th>`).join("") +
+      `<th><small>deleted</small></th><th class="axis">n</th></tr>`;
+    for (let i = 0; i < n; i++) {
+      if (!rowN[i]) continue;
+      h += `<tr><th class="r">${esc(L[i])}</th>` + L.map((_, j) => cell(C.m[i][j], share(i, j), i === j, `data-i="${i}" data-j="${j}"`)).join("") +
+        cell(C.del[i], share(i, n), false, `data-i="${i}" data-j="${n}"`) + `<td class="n">${rowN[i]}</td></tr>`;
+    }
+    if (insN) h += `<tr><th class="r"><small>inserted</small></th>` +
+      C.ins.map((v, j) => cell(v, v / insTop * (top || 1), false, `data-i="-1" data-j="${j}"`)).join("") + `<td></td><td class="n">${insN}</td></tr>`;
+    document.getElementById("cm").innerHTML = h;
+  }
+  document.getElementById("errs").onchange = drawCM;
+  drawCM();
+  const tip = document.getElementById("tip"), cm = document.getElementById("cm");
+  cm.addEventListener("mousemove", e => {
+    const td = e.target.closest("td.c");
+    if (!td) { tip.style.display = "none"; return; }
+    const i = +td.dataset.i, j = +td.dataset.j;
+    let t;
+    if (i < 0) t = `<b>${esc(L[j])}</b> written by the model with no reference phone: ${C.ins[j]} times`;
+    else {
+      const v = j < n ? C.m[i][j] : C.del[i], p = (100 * v / rowN[i]).toFixed(1);
+      t = j === n ? `reference <b>${esc(L[i])}</b> with no phone of the model: ${v} of ${rowN[i]} (${p} %)`
+        : i === j ? `reference <b>${esc(L[i])}</b> recognised correctly: ${v} of ${rowN[i]} (${p} %)`
+        : `reference <b>${esc(L[i])}</b> recognised as <b>${esc(L[j])}</b>: ${v} of ${rowN[i]} (${p} %)`;
+    }
+    tip.innerHTML = t; tip.style.display = "block";
+    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 16;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  });
+  cm.addEventListener("mouseleave", () => tip.style.display = "none");
+}
 </script>
 </body>
 </html>

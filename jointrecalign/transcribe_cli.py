@@ -290,7 +290,8 @@ def run(files, out_dir=None, model=None, symbols="ipa", phone_map=None, max_chun
             if d in pages or fails:
                 os.makedirs(d, exist_ok=True)
                 R.write_index(os.path.join(d, "index.html"), pages.get(d, []), fails,
-                              RF.scores(mine) if mine else None)
+                              RF.scores(mine) if mine else None,
+                              RF.confusion_table(mine) if mine else None)
     if compared:
         from . import reference as RF
         for d in sorted({out_dir_for(p, out_dir) for p, _ in compared}):

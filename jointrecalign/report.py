@@ -175,15 +175,24 @@ def _previous_rows(path):
     return [r for r in rows if os.path.exists(os.path.join(d, r["name"] + ".html"))]
 
 
-def write_index(path, rows, failed=(), total=None):
+def write_index(path, rows, failed=(), total=None, confusion=None):
     """rows: summary() dicts of the recordings with a page; failed: [(file, reason)]. Recordings
-    of earlier runs into the same folder stay listed while their page exists."""
+    of earlier runs into the same folder stay listed while their page exists. confusion:
+    reference.confusion_table() of the compared recordings, drawn as a heatmap."""
     names = {r["name"] for r in rows}
     rows = [r for r in _previous_rows(path) if r["name"] not in names] + list(rows)
     data = {"rows": sorted(rows, key=lambda r: r["name"]),
             "failed": [[os.path.basename(f), why] for f, why in failed],
             "total": None if not total else {k: (None if total[k] is None else round(total[k], 4))
-                                             for k in ("PER", "F1@20", "MedianBE", "pause_F1")}}
+                                             for k in ("PER", "F1@20", "MedianBE", "pause_F1")},
+            "confusion": None}
+    if confusion and confusion[0]:
+        from .reference import DEL, INS
+        labels, conf = confusion
+        data["confusion"] = {"labels": labels,
+                             "m": [[conf.get((r, h), 0) for h in labels] for r in labels],
+                             "del": [conf.get((r, DEL), 0) for r in labels],
+                             "ins": [conf.get((INS, h), 0) for h in labels]}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     with open(path, "w", encoding="utf-8") as f:
         f.write(_template("index.html").replace("/*__DATA__*/null", js))
