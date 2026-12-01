@@ -97,31 +97,35 @@ At inference the model aligns its own CTC decode, so it needs no transcription.
 Python ≥ 3.10. A CUDA GPU for training; transcription also runs on CPU.
 
 **To transcribe recordings only**, see the [step-by-step guide](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/blob/main/GUIDE.md) (no Python
-knowledge needed), or, in an existing Python environment:
+knowledge needed), or, in a Python environment, run the commands for your computer:
+
+macOS, or Windows without an NVIDIA GPU:
 
 ```bash
 pip install JointRecAlign
 ```
 
-(`pip install git+https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment.git` installs the
-latest code from GitHub instead of the latest release.)
+Linux with an NVIDIA GPU:
 
-The model runs on PyTorch, and the PyTorch build that pip installs depends on the computer:
+```bash
+pip install JointRecAlign
+```
 
-| Computer | pip installs | To do |
-|---|---|---|
-| Linux with an NVIDIA GPU | the CUDA build | nothing |
-| Linux without an NVIDIA GPU | the CUDA build (about 5 GB of NVIDIA libraries it does not use) | install the CPU build first: `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu` |
-| Windows with an NVIDIA GPU | the CPU build (the GPU stays unused) | install a CUDA build first, with the command for your setup from [pytorch.org](https://pytorch.org/get-started/locally/) |
-| macOS, Windows without an NVIDIA GPU | the right build | nothing |
+Linux without an NVIDIA GPU:
 
-When torch is already installed, `pip install JointRecAlign` keeps it. With uv,
-`uv pip install --torch-backend auto JointRecAlign` chooses the build that matches the computer
-(GUIDE.md does the same with `uv tool install`).
-The held-out alignment scores of `train_aligner.py` also need `pip install "JointRecAlign[eval]"`
-(librosa, pandas), which `requirements.txt` covers.
+```bash
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+pip install JointRecAlign
+```
 
-Both install the `JointRecAlign` command.
+Windows with an NVIDIA GPU:
+
+```bash
+pip install torch==2.9.0 torchaudio==2.9.0 --index-url https://download.pytorch.org/whl/cu128
+pip install JointRecAlign
+```
+
+This installs the `JointRecAlign` command.
 
 **To train**, clone the repository:
 
