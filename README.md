@@ -141,6 +141,25 @@ strip with each recognised phone's candidates outlined in green (reference = 1st
 (reference among the others), and a "show reference" switch. A reference TextGrid is never overwritten (`-o` into the reference folder
 is refused when the names collide).
 
+**The model's phones.** The model writes 34 French phones (IPA, the default `--symbols ipa`):
+
+| | |
+|---|---|
+| oral vowels | `i e ɛ a ɔ o u y ø œ ə` |
+| nasal vowels | `ɑ̃ ɛ̃ ɔ̃` |
+| semi-vowels | `j w` |
+| consonants | `p b t d k ɡ f v s z ʃ ʒ m n ɲ ŋ l ʁ` |
+
+It has no `ɥ` (it writes `y`), no `œ̃` (it writes `ɛ̃`) and no `r` or `ʀ` (it writes `ʁ`); its `ɡ`
+is the IPA letter, not the keyboard `g`.
+
+**When the reference phones are not written with these symbols, give a map file**
+(`--ref_map map.json`, `{"reference label": "model phone"}`), e.g. `{"g": "ɡ", "ɥ": "y", "œ̃": "ɛ̃", "r": "ʁ", "a~": "ɑ̃", "E": "ɛ"}`. Without it,
+every reference label that is not a model phone counts as an error (PER goes up, and the median error
+leaves these phones out; boundary F1 and pause scores do not use the labels), and the summary, also in `JointRecAlign.log`, lists these
+labels with their counts. Unlisted labels are kept as they are. With `--symbols model` or
+`--phone_map`, the reference is compared with those output labels instead.
+
 How it works (`jointrecalign/transcribe.py`):
 1. The recording is cut into pieces of at most 10 s, back to back, so no audio is dropped.
    [Silero VAD](https://github.com/snakers4/silero-vad) finds the pauses; each cut goes in the

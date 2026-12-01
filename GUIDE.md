@@ -192,10 +192,35 @@ model's (amber: different phone; red: phone only one of you has) and in red on t
 - The tier used is the one named `phones` (or `phonemes`, `phonèmes`...), else the first one; choose
   it with `--ref_tier my_tier`.
 - Empty intervals and labels such as `SIL`, `sil`, `sp`, `_`, `#` are pauses.
-- If your symbols differ from the model's (the summary lists them), write a small file
-  `map.json`, e.g. `{"ø": "ə", "a~": "ɑ̃"}`, and add `--ref_map map.json`. Labels that are not
-  phones (noise, laughter...) can be left out with `--skip_labels noise,laugh`.
+- If your symbols differ from the model's, add a map file (see "The model's phones" below).
+  Labels that are not phones (noise, laughter...) can be left out with `--skip_labels noise,laugh`.
 - Your TextGrids are never modified.
+
+#### The model's phones
+
+The model writes 34 French phones (in IPA):
+
+| | |
+|---|---|
+| oral vowels | `i e ɛ a ɔ o u y ø œ ə` |
+| nasal vowels | `ɑ̃ ɛ̃ ɔ̃` |
+| semi-vowels | `j w` |
+| consonants | `p b t d k ɡ f v s z ʃ ʒ m n ɲ ŋ l ʁ` |
+
+It has no `ɥ` (it writes `y`), no `œ̃` (it writes `ɛ̃`) and no `r` or `ʀ` (it writes `ʁ`); its `ɡ`
+is the IPA letter, not the keyboard `g`.
+
+**When your reference phones are not written with these symbols, add a map file.** Every
+reference label that is not one of these phones counts as an error: the phone error rate goes up
+(how many boundaries are within 20 ms and 50 ms does not change). The summary at the end of the run, also written in
+`JointRecAlign.log`, lists these labels with how often they occur. Write a file `map.json` that
+gives, for each of your labels, the model's phone, for example:
+
+```
+{"g": "ɡ", "ɥ": "y", "œ̃": "ɛ̃", "r": "ʁ", "a~": "ɑ̃", "E": "ɛ"}
+```
+
+and run the command again with `--ref_map map.json`. Labels you do not list are kept as they are.
 
 ### When you know what was said: `align`
 
