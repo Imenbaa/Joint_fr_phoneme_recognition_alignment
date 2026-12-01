@@ -160,6 +160,8 @@ sampling rate under 16 kHz, several channels, clipping, very low level, two reco
 would write the same result files), skips the files that cannot be transcribed, goes on when
 one fails, and ends with a summary, also written to `JointRecAlign.log`. The exit code is 1 when
 a recording was not transcribed.
+Recordings of any length are accepted: from about 0.1 s the model finds phones (below, there is
+too little sound for one); `align` refuses audio under 25 ms, where the model has no frame.
 
 **The model** ([`aligner_10ms_sil_alpha0.1.zip`](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/releases/download/v0.1.0/aligner_10ms_sil_alpha0.1.zip),
 1.2 GB, [release v0.1.0](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/releases/tag/v0.1.0),
