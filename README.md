@@ -7,9 +7,9 @@ A CTC head transcribes the speech into phones. A cross-attention aligner, traine
 network, places each phone in time, with optional silences. The same model gives the phone
 sequence and its segmentation, at 10 ms resolution.
 
-This repository has the code to train the models from scratch, to evaluate them as aligners, and
-to transcribe recordings into Praat TextGrids (phones, boundaries, pauses and the model's top-5
-candidates for each phone), with no transcript needed.
+This repository has the code to train the models from scratch and to transcribe recordings into
+Praat TextGrids (phones, boundaries, pauses and the model's top-5 candidates for each phone),
+with no transcript needed.
 
 **Phoneticians: start with the [step-by-step guide](https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment/blob/main/GUIDE.md)**: install with two commands, then
 transcribe a corpus with one command (with an optional HTML report of the plots), or from Praat.
@@ -21,7 +21,6 @@ transcribe a corpus with one command (with an optional HTML report of the plots)
 - [Transcribing recordings](#transcribing-recordings)
 - [Data](#data)
 - [Training](#training)
-- [Evaluation](#evaluation)
 - [Tests](#tests)
 - [Repository layout](#repository-layout)
 
@@ -119,12 +118,12 @@ The model runs on PyTorch, and the PyTorch build that pip installs depends on th
 When torch is already installed, `pip install JointRecAlign` keeps it. With uv,
 `uv pip install --torch-backend auto JointRecAlign` chooses the build that matches the computer
 (GUIDE.md does the same with `uv tool install`).
-The evaluation scripts also need `pip install "JointRecAlign[eval]"` (librosa, pandas), which
-`requirements.txt` covers.
+The held-out alignment scores of `train_aligner.py` also need `pip install "JointRecAlign[eval]"`
+(librosa, pandas), which `requirements.txt` covers.
 
 Both install the `JointRecAlign` command.
 
-**To train or evaluate**, clone the repository:
+**To train**, clone the repository:
 
 ```bash
 git clone https://github.com/Imenbaa/Joint_fr_phoneme_recognition_alignment.git
@@ -134,7 +133,7 @@ pip install -r requirements.txt     # versions used to train the models
 pip install -e .                    # the jointrecalign package
 ```
 
-The scripts at the repository root (`train_ctc.py`, `train_aligner.py`, `evaluate.py`,
+The scripts at the repository root (`train_ctc.py`, `train_aligner.py`,
 `transcribe.py`) also run from the repository root without `pip install -e .`.
 `pip install -e .` also installs the `JointRecAlign` command.
 
@@ -210,8 +209,8 @@ each given phone goes to the chunk of the decoded phone it matches (edit-distanc
 
 **Comparison with a reference** (`--reference FOLDER`, `jointrecalign/reference.py`): for
 `<name>.wav`, the phone tier of `FOLDER/<name>.TextGrid` (`--ref_tier`, default the tier named
-`phones`/`phonemes`/..., else the first interval tier) is compared with the transcription with the
-metrics of the evaluation (`evaluate.py`):
+`phones`/`phonemes`/..., else the first interval tier) is compared with the transcription with these
+metrics:
 
 | figure | meaning |
 |---|---|
@@ -237,8 +236,8 @@ How it works (`jointrecalign/transcribe.py`):
    [Silero VAD](https://github.com/snakers4/silero-vad) finds the pauses; each cut goes in the
    middle of the latest pause within 10 s (or, with no pause, where speech is least likely).
 2. For each piece: the CTC head gives the phones; a Viterbi pass over
-   `[SIL] p1 [SIL] p2 ... [SIL]` on the aligner gives their boundaries and the pauses, as in the
-   evaluation. A pause cut in two by a piece boundary is joined back into one.
+   `[SIL] p1 [SIL] p2 ... [SIL]` on the aligner gives their boundaries and the pauses.
+   A pause cut in two by a piece boundary is joined back into one.
 3. The candidates of a phone are the CTC posteriors at the frame where that phone is most
    probable, over the phone symbols only, renormalised to sum to 1.
 
@@ -350,8 +349,9 @@ Main settings of `recipes/3_aligner_10ms_sil.sh`:
 Run `python train_aligner.py --help` for every option and its meaning.
 
 Notes:
-- **Held-out alignment metrics.** `EVAL_MANIFEST=/path/to/manifest.json` (see
-  [Evaluation](#evaluation)) also scores each checkpoint as an aligner on a held-out manifest.
+- **Held-out alignment metrics.** `EVAL_MANIFEST=/path/to/manifest.json` (format:
+  `jointrecalign/evaluation/attention_eval.py`) also scores each checkpoint as an aligner on a
+  held-out manifest.
   The scores are logged to TensorBoard under `heldout/` and saved in `<output>/heldout/`. They
   are not used to select checkpoints.
 - **Resuming.** Training resumes from the newest checkpoint in the output folder, so a run that
@@ -359,96 +359,6 @@ Notes:
 - **Expected warning.** The trainer warns that 7 trainable tensors are in no optimizer group.
   These are the wav2vec2 pretraining heads (`quantizer`, `project_hid`, `project_q`), which this
   model does not use.
-
-## Evaluation
-
-`evaluate.py` scores checkpoints as phone aligners on a **manifest** of long recordings with
-reference phone intervals:
-
-```json
-{"files": {
-  "rec01": {
-    "wav": "/path/to/rec01.wav",
-    "chunks": [{"start": 0.0, "end": 9.8}, {"start": 15.1, "end": 29.8}],
-    "ref_intervals": [{"phoneme": "b", "start": 0.31, "end": 0.38}, ...],
-    "style": "spontaneous",
-    "pause_intervals": [[3.10, 3.42], ...],
-    "excluded_intervals": [[20.0, 21.5], ...]
-  }
-}}
-```
-
-| field | required | meaning |
-|---|---|---|
-| `wav` | yes | the recording; any sampling rate, mono or stereo |
-| `chunks` | yes | the segments the model sees, in seconds (see [Building a manifest](#building-a-manifest)) |
-| `ref_intervals` | yes | the reference phones and their intervals |
-| `style` | no | groups the results by speaking style |
-| `pause_intervals` | no | reference pauses; enables the silence scores |
-| `excluded_intervals` | no | regions ignored by the silence scores |
-
-### Building a manifest
-
-`make_manifest.py` builds a manifest from a folder of recordings and Praat TextGrids that have a
-phone tier. The chunks are the pieces `JointRecAlign transcribe` cuts the recording into
-(`chunk_bounds` in `jointrecalign/transcribe.py`): at most 10 s, back to back from the start to the
-end of the recording, each cut in the middle of the latest pause that
-[Silero VAD](https://github.com/snakers4/silero-vad) finds (or, with no pause, where speech is
-least likely). The evaluation therefore scores exactly what the toolkit does. It runs in the same
-environment as the rest:
-
-```bash
-python make_manifest.py --audio_dir wav/ --textgrid_dir textgrids/ --tier phones \
-    --phone_map phone_map.json --skip_labels "<noise>" "<unk>" \
-    --style=_read=read,_spont=spontaneous --out manifest.json
-```
-
-| option | meaning |
-|---|---|
-| `--textgrid_suffix` | TextGrid name = audio id + suffix (default `.TextGrid`). Write `--textgrid_suffix=-x.TextGrid` when it starts with `-` |
-| `--phone_map` | JSON `{"tier label": "phone"}` that rewrites the reference labels into the model's phone set (`vocab.json`). Unmapped labels are kept |
-| `--pause_labels` | labels of pauses (default: empty, `SIL`, `sil`, `spn`, `SP`, `<SIL>`, `_`). They become `pause_intervals` |
-| `--skip_labels` | other non-phone labels (noise, unknown words, ...). They become `excluded_intervals` |
-| `--style` | `SUBSTRING=STYLE` rules on the file id, comma-separated, for per-style results |
-| `--max_chunk_dur` | maximum chunk length in seconds (default 10) |
-
-```bash
-python evaluate.py --manifest manifest.json --out_dir eval/ \
-    $WORK_DIR/aligner_10ms_sil_alpha0.1/checkpoint-43000
-python evaluate.py --manifest manifest.json --out_dir eval/ --method ctcfa_contig <checkpoint>
-```
-
-- **What is aligned.** The model aligns its own CTC greedy decode, not the reference phones.
-  Hypothesis and reference are matched by edit distance.
-- **`--method attention`** (default):
-  - for a latent-SIL model, Viterbi decoding over phones and optional SIL;
-  - otherwise, monotonic DTW on the attention.
-  - For SIL models the plain DTW decode of the same pass is also reported, with the suffix
-    `_dtw`.
-- **`--method ctcfa` / `ctcfa_contig`.** The same decoded phones are force-aligned on the CTC
-  head with `torchaudio.functional.forced_align`. Phones either end where their CTC run ends
-  (`ctcfa`) or where the next phone starts (`ctcfa_contig`). This is a baseline that does not
-  use the attention.
-- **Frame timing** is read from the model config (stride and receptive field): frame f of a chunk
-  starting at t₀ gives a boundary at t₀ + f·stride + (RF − stride)/2. That is +7.5 ms at 10 ms
-  and +2.5 ms at 20 ms. The same rule is used for every method.
-
-**Metrics** (`jointrecalign/evaluation/metrics.py`):
-- boundary precision, recall and F1 within 10, 20 and 50 ms (main score: F1@20);
-- median, mean and 90th percentile of the absolute boundary error, and rate of errors > 50 ms;
-- signed shift of phone starts and ends;
-- PER;
-- duration fidelity: slope and correlation of hypothesis versus reference phone durations
-  (`_sp`: phones with no pause on either side);
-- for SIL models with `pause_intervals`: frame-level SIL precision/recall/F1 and pause-level F1
-  at IoU ≥ 0.5, over each whole file: a pause cut by a chunk boundary counts once, and audio left
-  out between chunks counts as silence (`sil_eval.evaluate(..., sil_mode="chunk")` gives the
-  older per-chunk scores, which count such a pause as two false silences).
-
-The script writes these files to `--out_dir`:
-- per-file, per-style and global CSVs;
-- the alignments (`.pkl`);
-- one JSON line per checkpoint in `summary.jsonl`.
 
 ## Tests
 
@@ -469,8 +379,6 @@ skipped without it.
 ```
 train_ctc.py              stages 0-2: data preparation, CTC fine-tuning (20 or 10 ms)
 train_aligner.py          stage 3: joint recognition + alignment model
-evaluate.py               alignment evaluation on a manifest
-make_manifest.py          evaluation manifest from audio + TextGrids (Silero chunks, as transcribe)
 transcribe.py             recordings -> TextGrids (= JointRecAlign)
 GUIDE.md                  step-by-step guide for phoneticians
 recipes/                  one script per stage, with the settings of the trained models

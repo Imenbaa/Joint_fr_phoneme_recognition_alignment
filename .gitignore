@@ -29,3 +29,7 @@ dist/
 # OS
 .DS_Store
 ._*
+
+# research scripts kept out of the public repository
+evaluate.py
+make_manifest.py

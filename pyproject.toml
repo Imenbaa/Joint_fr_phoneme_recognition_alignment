@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio :: Speech",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-# Inference and evaluation (JointRecAlign, evaluate.py). The exact versions used to train the
+# Inference (JointRecAlign). The exact versions used to train the
 # models are in requirements.txt.
 dependencies = [
     "torch>=2.1",
@@ -43,7 +43,7 @@ dependencies = [
 [project.optional-dependencies]
 # Training (train_ctc.py, train_aligner.py).
 train = ["datasets", "accelerate", "editdistance", "tensorboard"]
-# Evaluation (evaluate.py, the DTW decode, the metric tables); requirements.txt has them too.
+# Held-out evaluation in train_aligner.py (the DTW decode, the metric tables); requirements.txt has them too.
 eval = ["librosa", "pandas"]
 
 [project.urls]

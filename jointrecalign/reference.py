@@ -8,7 +8,7 @@ phonemes, or else the first interval tier) is read as:
   pause labels (--pause_labels: "", SIL, sil, sp, spn, _, #, <p:>, ...)  -> reference pauses
   skip labels (--skip_labels, none by default: e.g. noise, overlap)      -> left out
   every other label, rewritten by --ref_map                              -> reference phones
-and compared with the transcription as in the evaluation (evaluate.py):
+and compared with the transcription with the metrics of jointrecalign/evaluation/metrics.py:
   PER          substitutions + deletions + insertions over the reference phones
   F1@20/50 ms  boundary detection: every phone onset and offset, each reference boundary
                matched one-to-one to the nearest hypothesis boundary within 20 / 50 ms
